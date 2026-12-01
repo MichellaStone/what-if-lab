@@ -77,7 +77,7 @@
         <a href="about.html">
           About
         </a>
-
+<a href="privacy.html">Privacy Policy</a>
         <span>
           © ${new Date().getFullYear()} What If Lab
         </span>
