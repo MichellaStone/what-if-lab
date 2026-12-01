@@ -36,7 +36,7 @@
             Experiments
           </a>
 
-          <a href="index.html#about">
+         <a href="about.html">
             About
           </a>
 
@@ -74,8 +74,8 @@
           Explore experiments
         </a>
 
-        <a href="index.html#about">
-          About us
+        <a href="about.html">
+          About
         </a>
 
         <span>
