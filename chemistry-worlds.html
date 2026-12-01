@@ -59,4 +59,2007 @@ $('reset').onclick=()=>{p=lab.knobs.map(k=>k.value);running=false;tick=0;playLab
 $('record').onclick=()=>{if(records.length>=12)records.shift();records.push({p:[...p],m:lab.calc(p).metrics[0]});$('log').replaceChildren(...records.map((r,i)=>{let li=document.createElement('li');li.textContent=(i+1)+'. '+r.p.map((v,j)=>lab.knobs[j].name+': '+f(v,4)+' '+lab.knobs[j].unit).join(' · ')+' → '+r.m.join(': ');return li}));};$('clear').onclick=()=>{records=[];$('log').replaceChildren()};
 function loop(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;if(running){tick+=dt*3;const i=timeIndex[lab.icon];if(i!==undefined){const k=lab.knobs[i];modelTime=Math.min(k.max,modelTime+dt*(k.max-k.min)/12);const value=Math.min(k.max,Math.round((modelTime-k.min)/k.step)*k.step+k.min);if(value!==p[i]&&now-paintAt>80){p[i]=+value.toFixed(8);update();paintAt=now}else render();if(modelTime>=k.max){p[i]=k.max;running=false;update();playLabel()}}else render()}raf=requestAnimationFrame(loop)}setup();score();playLabel();raf=requestAnimationFrame(loop);
 
-</script></body></html>
+
+</script>
+
+<script>
+(() => {
+"use strict";
+
+/* WHAT IF LAB — SIMULATION V3 */
+
+if (document.querySelector(".mission-grid")) {
+  document.querySelector(".mission-grid").hidden = true;
+}
+
+const style = document.createElement("style");
+
+style.textContent = `
+.mission-grid[hidden] {
+  display: none !important;
+}
+.sim-direct {
+  font-size: 12px;
+  color: #b9d2e5;
+  padding: 0 18px 13px;
+  margin: 0;
+}
+.scene-wrap:fullscreen {
+  display: grid;
+  place-items: center;
+  background: #071321;
+}
+.scene-wrap:fullscreen canvas {
+  max-width: 1600px;
+  max-height: 100vh;
+  object-fit: contain;
+}
+@media(min-width:1100px) {
+  .work {
+    grid-template-columns:
+      minmax(0,2.35fr) minmax(270px,1fr);
+  }
+}
+`;
+
+document.head.append(style);
+
+
+/* ANIMATION ENGINE */
+
+const clampV = (v,a=0,b=1) =>
+  Math.max(a,Math.min(b,v));
+
+const frac = v => v-Math.floor(v);
+
+const bounce = v =>
+  1-Math.abs(2*frac(v/2)-1);
+
+const mix = (a,b,t) =>
+  a+(b-a)*t;
+
+const aqua = "#8fe9fa";
+const amber = "#ffbd78";
+const violet = "#bd9bff";
+
+let visualP = [...p];
+let visualTick = 0;
+let lastVisual = 0;
+let liveMotion = !reduced;
+
+
+function pill(x,y,w,label,detail,col=color()) {
+
+  panel(x,y,w,65,"#0c2032");
+
+  text(label,x+14,y+22,"#a3becf",14);
+
+  text(detail,x+14,y+48,col,21);
+
+}
+
+
+function molecule(x,y,r,col) {
+
+  orb(x,y,r,col);
+
+}
+
+
+function drift(i,x,y,w,h,t,speed=1) {
+
+  return [
+
+    x+bounce(
+      rnd(i*7)*2+
+      t*.09*speed*(.5+rnd(i+19))
+    )*w,
+
+    y+bounce(
+      rnd(i*7+2)*2+
+      t*.07*speed*(.5+rnd(i+91))
+    )*h
+
+  ];
+
+}
+
+
+function liveParticles(
+  n,x,y,w,h,t,col,rad=6,speed=1
+) {
+
+  for(let i=0;i<n;i++) {
+
+    let [a,b] = drift(
+      i,x+rad,y+rad,
+      Math.max(0,w-2*rad),
+      Math.max(0,h-2*rad),
+      t,speed
+    );
+
+    molecule(a,b,rad,col);
+
+  }
+
+}
+
+
+function waveArrow(x,y,X,Y,col,width) {
+
+  line(x,y,X,Y,col,width);
+
+  const a = Math.atan2(Y-y,X-x);
+
+  line(
+    X,Y,
+    X-16*Math.cos(a-.5),
+    Y-16*Math.sin(a-.5),
+    col,width
+  );
+
+  line(
+    X,Y,
+    X-16*Math.cos(a+.5),
+    Y-16*Math.sin(a+.5),
+    col,width
+  );
+
+}
+
+
+/* SOLID AND LIQUID TRANSFORMATION */
+
+function phaseBox(
+  x,fp,t,salt,clock,isSalt=false
+) {
+
+  const boundary =
+    Math.abs(t-fp)<1e-7;
+
+  const solid = t<fp-1e-7;
+
+  panel(x,85,382,355,"#10283b");
+
+  text(
+    isSalt?"SALT SOLUTION":"PURE WATER",
+    x+20,115,color(),17
+  );
+
+  text(
+    "Phase boundary: "+f(fp)+" °C",
+    x+20,143,"#d3e8f3",17
+  );
+
+  rect(
+    x+17,169,348,217,
+    gradient(x,169,x,386,"#163d57","#0b263c")
+  );
+
+  if(boundary) {
+
+    text(
+      "ICE / WATER BOUNDARY",
+      x+191,270,"#d8f2ff",20,"center"
+    );
+
+    text(
+      "Phase fraction not determined",
+      x+191,303,"#a9c1d2",15,"center"
+    );
+
+  } else if(solid) {
+
+    for(let j=0;j<5;j++) {
+
+      for(let i=0;i<7;i++) {
+
+        let a=x+42+i*46+(j%2)*11;
+        let b=188+j*42;
+
+        let dx=Math.sin(clock*3+i+j)*1.1;
+        let dy=Math.cos(clock*3+i-j)*1.1;
+
+        if(i<6)
+          line(a,b,a+46,b,"#8ed9f355",2);
+
+        if(j<4)
+          line(a,b,a+11,b+42,"#8ed9f355",2);
+
+        molecule(a+dx,b+dy,9,"#a5e2ff");
+
+      }
+
+    }
+
+  } else {
+
+    liveParticles(
+      45,x+23,177,336,200,
+      clock,"#8fdbff",7,
+      .8+clampV((t+6)/8)
+    );
+
+  }
+
+  if(salt&&!boundary&&!solid) {
+
+    liveParticles(
+      Math.round(salt*20),
+      x+25,177,330,200,
+      clock,amber,5,.6
+    );
+
+  }
+
+  text(
+    salt&&solid
+      ?"Ice favored; salt exclusion not modeled"
+      :boundary
+      ?"At phase boundary"
+      :solid
+      ?"ICE FAVORED - lattice vibration"
+      :"LIQUID FAVORED - mobile molecules",
+    x+191,415,"#e4f3fa",14,"center"
+  );
+
+}
+
+
+/* INDIVIDUAL SCIENTIFIC WORLDS */
+
+function drawCausal(q,t,values) {
+
+  header();
+
+  const c=color();
+
+  switch(lab.icon) {
+
+
+    /* 51 — OCEAN ACIDIFICATION */
+
+    case "reef": {
+
+      rect(
+        15,58,505,385,
+        gradient(0,58,0,443,"#175d70","#0a263b")
+      );
+
+      for(let j=0;j<8;j++) {
+
+        line(
+          j*75,60,j*75+105,360,
+          "#b8f9ed12",21
+        );
+
+      }
+
+      for(let i=0;i<6;i++) {
+
+        let x=55+i*84;
+        let y=407+7*Math.sin(i);
+
+        circle(x,y,35,"#31586a");
+
+        for(let j=0;j<6;j++) {
+
+          let a=-2.8+j*.46;
+          let L=34+rnd(i*10+j)*48;
+
+          line(
+            x,y,
+            x+Math.cos(a)*L,
+            y+Math.sin(a)*L-20,
+            ["#de8d85","#daba85","#aa9bc8"][i%3],
+            10
+          );
+
+        }
+
+      }
+
+      for(let i=0;i<4;i++) {
+
+        let x=
+          32+frac(rnd(i)+t*.024*(i+1))*460;
+
+        let y=125+i*42;
+
+        ctx.fillStyle="#a2d9d6";
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+          x,y,17,7,0,0,Math.PI*2
+        );
+
+        ctx.fill();
+
+        line(x-13,y,x-25,y-8,"#a2d9d6",4);
+        line(x-13,y,x-25,y+8,"#a2d9d6",4);
+
+      }
+
+      text(
+        "REEF CONTEXT",
+        34,88,"#e4ffff",15
+      );
+
+      text(
+        "Organism damage is not predicted",
+        34,431,"#d2e7e7",14
+      );
+
+      panel(540,58,345,385);
+
+      text(
+        "HYDROGEN ION ACTIVITY",
+        555,87,c,14
+      );
+
+      text(
+        "Reference pH "+f(values[1]),
+        555,119,"#c9dfeb",16
+      );
+
+      text(
+        "Current pH "+f(values[0]),
+        555,251,"#c9dfeb",16
+      );
+
+      const ratio=q.factor;
+      const scale=Math.max(1,ratio);
+
+      const n1=Math.max(
+        1,Math.round(70/scale)
+      );
+
+      const n2=Math.max(
+        1,Math.round(70*ratio/scale)
+      );
+
+      rect(555,130,315,100,"#0a1a2a");
+      rect(555,262,315,100,"#0a1a2a");
+
+      liveParticles(
+        n1,560,135,305,90,t,amber,4,.35
+      );
+
+      liveParticles(
+        n2,560,267,305,90,t,amber,4,.35
+      );
+
+      text(
+        f(ratio,2)+"× hydrogen activity",
+        555,390,amber,22
+      );
+
+      text(
+        "Relative dots - not literal ion counts",
+        555,418,"#9fb9cb",12
+      );
+
+      text(
+        "Lower pH changes carbonate chemistry; shell formation may become harder.",
+        25,478,"#d2e6ee",16
+      );
+
+      break;
+
+    }
+
+
+    /* 52 — REACTION CLOCK */
+
+    case "reaction": {
+
+      panel(32,76,572,348);
+
+      let n=100;
+      let left=Math.round(n*q.left);
+
+      for(let i=0;i<n;i++) {
+
+        let [x,y]=drift(
+          i,52,110,532,282,t,1+q.k
+        );
+
+        let isA=i<left;
+
+        molecule(
+          x,y,isA?8:7,isA?aqua:amber
+        );
+
+        if(!isA) {
+
+          circle(x+7,y-3,3,"#ffe0a4");
+
+        }
+
+      }
+
+      text("Reactant A",52,100,aqua,15);
+
+      text(
+        "Product B",
+        582,100,amber,15,"right"
+      );
+
+      pill(
+        625,76,250,
+        "Elapsed model time",
+        f(q.t)+" s"
+      );
+
+      pill(
+        625,153,250,
+        "Reactant remaining",
+        f(q.left*100)+"%",aqua
+      );
+
+      pill(
+        625,230,250,
+        "Product formed",
+        f((1-q.left)*100)+"%",amber
+      );
+
+      pill(
+        625,307,250,
+        "Half-life",
+        f(Math.LN2/q.k)+" s"
+      );
+
+      text(
+        "A → B - Particle colors follow the modeled population",
+        34,464,"#c7dce8",17
+      );
+
+      break;
+
+    }
+
+
+    /* 53 — SALT AND ICE */
+
+    case "ice": {
+
+      phaseBox(48,0,q.t,0,t);
+
+      phaseBox(
+        470,q.fp,q.t,-q.fp/3.72,t,true
+      );
+
+      text(
+        "Sample temperature "+f(q.t)+
+        " °C | ideal freezing point depression "+
+        f(-q.fp)+" °C",
+        450,475,c,19,"center"
+      );
+
+      break;
+
+    }
+
+
+    /* 54 — OSMOSIS */
+
+    case "cell": {
+
+      panel(35,76,830,355);
+
+      rect(52,111,385,279,"#202e51");
+
+      rect(463,111,385,279,"#183b4d");
+
+      for(let i=0;i<15;i++) {
+
+        molecule(443,118+i*19,7,violet);
+
+        molecule(457,118+i*19,7,violet);
+
+      }
+
+      liveParticles(
+        Math.round(q.a*66),
+        60,135,345,233,t,amber,6,.3
+      );
+
+      liveParticles(
+        Math.round(q.b*66),
+        495,135,345,233,t,amber,6,.3
+      );
+
+      const diff=clampV(
+        (q.a-q.b)/.6,-1,1
+      );
+
+      const nL=Math.round(7+6*diff);
+      const nR=Math.round(7-6*diff);
+
+      const speed=
+        .26*Math.sqrt(values[2]/300);
+
+      for(let dir of [-1,1]) {
+
+        let count=dir<0?nL:nR;
+
+        for(let i=0;i<count;i++) {
+
+          let u=frac(
+            rnd(i+dir*20)+
+            t*speed*(.6+rnd(i+30)*.7)
+          );
+
+          let x=dir<0
+            ?780-u*660
+            :120+u*660;
+
+          let y=
+            150+(i%7)*31+
+            Math.sin(u*6+i)*6;
+
+          molecule(x,y,4,aqua);
+
+        }
+
+      }
+
+      text(
+        "INSIDE: "+f(q.a)+" osmol/L",
+        66,101,c,16
+      );
+
+      text(
+        "OUTSIDE: "+f(q.b)+" osmol/L",
+        834,101,"#a9e6f4",16,"right"
+      );
+
+      const net=
+        Math.abs(q.dp)<1e-7
+        ?"Balanced exchange"
+        :q.dp>0
+        ?"Net water tendency ← inside"
+        :"Net water tendency → outside";
+
+      if(Math.abs(diff)>.001) {
+
+        waveArrow(
+          diff>0?558:342,410,
+          diff>0?342:558,410,
+          aqua,2+Math.abs(diff)*7
+        );
+
+      } else {
+
+        arrow(410,404,490,404,aqua);
+
+        arrow(490,418,410,418,aqua);
+
+      }
+
+      text(net,450,459,aqua,20,"center");
+
+      text(
+        "Blue = water crossing | Amber = retained solute | Fixed compartments",
+        450,482,"#c3d7e5",13,"center"
+      );
+
+      break;
+
+    }
+
+
+    /* 55 — GAS CHAMBER */
+
+    case "gas": {
+
+      gasCutaway(q,t,values);
+
+      break;
+
+    }
+
+
+    /* 56 — LIGHT DETECTIVE */
+
+    case "light": {
+
+      const L=values[1];
+
+      const w=55+(L-.5)/2.5*190;
+
+      const x=365-w/2;
+
+      const end=x+w;
+
+      panel(30,85,840,310);
+
+      circle(80,230,31,"#ffdc8e");
+
+      circle(80,230,16,"#fff0bb");
+
+      rect(
+        x,115,w,230,
+        gradient(x,115,end,345,"#35596e","#59405f")
+      );
+
+      rect(
+        x+5,130,w-10,200,
+        `rgba(236,115,192,${clampV(q.c/.02)*.8+.03})`
+      );
+
+      liveParticles(
+        Math.round(q.c/.02*42),
+        x+5,132,w-10,196,
+        t,"#f19fce",4,.25
+      );
+
+      rect(770,179,68,103,"#315068");
+
+      rect(
+        783,191,42,79,
+        `rgba(255,218,133,${q.t})`
+      );
+
+      for(let i=0;i<75;i++) {
+
+        let lane=i%9;
+
+        let yy=184+lane*11;
+
+        let phase=frac(rnd(i+10)+t*.26);
+
+        let xx=110+phase*660;
+
+        let survive=rnd(i+900)<q.t;
+
+        let stop=x+w*rnd(i+200);
+
+        if(survive||xx<stop) {
+
+          circle(xx,yy,2.7,"#ffe2a1");
+
+          line(
+            xx-7,yy,xx,yy,
+            "#ffcf7c99",1.6
+          );
+
+        } else if(xx-stop<24) {
+
+          circle(
+            stop,yy,
+            4*(1-(xx-stop)/24),
+            "#ffbeae"
+          );
+
+        }
+
+      }
+
+      line(
+        110,230,x,230,"#ffd67d66",5
+      );
+
+      line(
+        end,230,770,230,
+        `rgba(255,209,119,${q.t})`,5
+      );
+
+      text(
+        "SOURCE",80,365,
+        "#ffd99a",15,"center"
+      );
+
+      text(
+        "SAMPLE · "+f(L)+" cm",
+        365,365,c,15,"center"
+      );
+
+      text(
+        "DETECTOR",804,365,
+        "#c8deec",15,"center"
+      );
+
+      text(
+        "Transmitted "+f(q.t*100,3)+"%",
+        450,437,c,24,"center"
+      );
+
+      text(
+        "Marker survival is illustrative; light loss follows the Beer-Lambert law.",
+        450,477,"#bfd2e1",15,"center"
+      );
+
+      break;
+
+    }
+
+
+    /* 57 — CHEMICAL EQUILIBRIUM */
+
+    case "balance": {
+
+      panel(40,74,820,310);
+
+      let nB=Math.round(q.now*100);
+
+      for(let i=0;i<100;i++) {
+
+        let [x,y]=drift(
+          i,62,100,776,256,t,.9
+        );
+
+        molecule(
+          x,y,8,
+          i<nB?"#8ce7ab":"#87bcff"
+        );
+
+      }
+
+      let forward=
+        .6*q.eq*(1-q.now);
+
+      let reverse=
+        .6*(1-q.eq)*q.now;
+
+      text("A → B",55,414,"#8ce7ab",16);
+
+      waveArrow(
+        145,408,435,408,
+        "#8ce7ab",1+forward*32
+      );
+
+      text(
+        "B → A",845,414,
+        "#87bcff",16,"right"
+      );
+
+      waveArrow(
+        755,439,465,439,
+        "#87bcff",1+reverse*32
+      );
+
+      text(
+        "B: "+f(q.now*100)+
+        "% | Equilibrium target: "+
+        f(q.eq*100)+"%",
+        450,477,c,19,"center"
+      );
+
+      break;
+
+    }
+
+
+    /* 58 — CONCENTRATION BATTERY */
+
+    case "battery": {
+
+      for(let i=0;i<2;i++) {
+
+        let x=75+i*510;
+
+        panel(x,190,240,218);
+
+        rect(x+12,234,216,155,"#20445a");
+
+        liveParticles(
+          Math.round(2+(i?q.b:q.a)*58),
+          x+18,240,204,142,
+          t,amber,5,.45
+        );
+
+        rect(x+101,133,32,222,"#a6bcca");
+
+        text(
+          (i?"RIGHT ":"LEFT ")+
+          f(i?q.b:q.a)+" M",
+          x+120,435,c,15,"center"
+        );
+
+      }
+
+      line(192,133,192,94,"#b5cbd7",4);
+      line(192,94,702,94,"#b5cbd7",4);
+      line(702,94,702,133,"#b5cbd7",4);
+
+      panel(345,57,210,76);
+
+      text(
+        f(q.e*1000,2)+" mV",
+        450,103,c,24,"center"
+      );
+
+      ctx.strokeStyle="#9de8d9";
+
+      ctx.lineWidth=12;
+
+      ctx.beginPath();
+
+      ctx.moveTo(255,285);
+      ctx.lineTo(255,165);
+      ctx.lineTo(645,165);
+      ctx.lineTo(645,285);
+
+      ctx.stroke();
+
+      text(
+        "Salt bridge",450,190,
+        "#bce8e1",14,"center"
+      );
+
+      if(Math.abs(q.e)>1e-9) {
+
+        let dir=q.e>0;
+
+        waveArrow(
+          dir?300:600,148,
+          dir?600:300,148,
+          c,2+Math.min(7,Math.abs(q.e)*95)
+        );
+
+        text(
+          dir?"− dilute":"+ concentrated",
+          190,222,c,14,"center"
+        );
+
+        text(
+          dir?"+ concentrated":"− dilute",
+          705,222,c,14,"center"
+        );
+
+      } else {
+
+        text(
+          "Equal concentration - zero emf",
+          450,148,c,17,"center"
+        );
+
+      }
+
+      text(
+        "Open circuit: no sustained current. Arrow is electron-flow tendency.",
+        450,478,"#c5dce7",15,"center"
+      );
+
+      break;
+
+    }
+
+
+    /* 59 — ISOTOPE CLOCK */
+
+    case "decay": {
+
+      panel(43,75,815,330);
+
+      let N=150;
+
+      let remaining=Math.round(q.n*N);
+
+      for(let i=0;i<N;i++) {
+
+        let x=67+(i%15)*53;
+
+        let y=94+Math.floor(i/15)*32;
+
+        let parent=i<remaining;
+
+        let z=parent
+          ?1+.045*Math.sin(t*3+i)
+          :1;
+
+        molecule(
+          x,y,9*z,
+          parent?"#83c9fa":"#a899bb"
+        );
+
+        if(!parent) {
+
+          circle(x+5,y-5,2,"#c5b7d8");
+
+        }
+
+      }
+
+      text(
+        "Parent: "+f(q.n*100,4)+"%",
+        55,443,"#83c9fa",20
+      );
+
+      text(
+        "Daughter: "+
+        f((1-q.n)*100,4)+"%",
+        845,443,"#c4b3d9",20,"right"
+      );
+
+      text(
+        f(q.t/q.h)+
+        " half-lives - finite markers represent expected fractions",
+        450,480,"#c5d8e8",15,"center"
+      );
+
+      break;
+
+    }
+
+
+    /* 60 — CHROMATOGRAPHY */
+
+    case "chrom": {
+
+      panel(240,65,420,385,"#dce3d8");
+
+      let base=409;
+
+      let front=base-q.d*29;
+
+      rect(
+        255,front,390,base-front,
+        "#adc9c7"
+      );
+
+      line(255,base,645,base,"#344b55",2);
+
+      line(
+        255,front,645,front,
+        "#416e7c",2
+      );
+
+      for(let i=0;i<=10;i++) {
+
+        line(
+          245,base-i*29,
+          255,base-i*29,
+          "#596e70"
+        );
+
+        text(
+          String(i),
+          225,base-i*29+4,
+          "#bad2e0",13,"right"
+        );
+
+      }
+
+      let a=base-q.x*29;
+
+      let b=base-q.y*29;
+
+      for(const [y,col] of [
+        [a,"#bd4082"],
+        [b,"#df9c1e"]
+      ]) {
+
+        ctx.globalAlpha=.65;
+
+        ctx.beginPath();
+
+        ctx.ellipse(
+          450,y,
+          22+q.d*.6,
+          9+q.d*.3,
+          0,0,Math.PI*2
+        );
+
+        ctx.fillStyle=col;
+
+        ctx.fill();
+
+        ctx.globalAlpha=1;
+
+      }
+
+      line(475,a,670,a,"#d16b9e");
+
+      line(425,b,215,b,"#e6b75d");
+
+      text(
+        "A "+f(q.x)+" cm",
+        680,a+4,"#f3a6c6",16
+      );
+
+      text(
+        "B "+f(q.y)+" cm",
+        207,b+4,"#ffd083",16,"right"
+      );
+
+      text(
+        "Solvent front "+f(q.d)+" cm",
+        670,front-10,c,15
+      );
+
+      text(
+        "Origin",670,429,"#c3d5df",15
+      );
+
+      text(
+        "Spot centers "+
+        f(Math.abs(q.x-q.y))+" cm apart",
+        450,480,c,21,"center"
+      );
+
+      break;
+
+    }
+
+  }
+
+}
+
+
+/* PREMIUM GAS CHAMBER CUTAWAY */
+
+const gasFloor=429;
+const gasTop=78;
+const gasL=99;
+const gasR=511;
+
+const gasY=v=>
+  gasFloor-(gasFloor-gasTop)*v/50;
+
+const gasMax=2*8.314*500/5;
+
+
+function capsule(x,y,w,h,a,b) {
+
+  ctx.beginPath();
+
+  ctx.roundRect(
+    x,y,w,h,Math.min(12,h/2)
+  );
+
+  ctx.fillStyle=gradient(
+    x,y,x+w,y,a,b
+  );
+
+  ctx.fill();
+
+}
+
+
+function metal(x,y,w,h) {
+
+  const g=ctx.createLinearGradient(
+    x,y,x+w,y
+  );
+
+  [
+    [0,"#334a5c"],
+    [.17,"#b9d1df"],
+    [.34,"#657e90"],
+    [.65,"#d2e4eb"],
+    [.88,"#5a7185"],
+    [1,"#25394c"]
+  ].forEach(([p,c])=>
+    g.addColorStop(p,c)
+  );
+
+  rect(x,y,w,h,g);
+
+}
+
+
+function ring(
+  cx,cy,rx,ry,stroke,width=1
+) {
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    cx,cy,rx,ry,0,0,Math.PI*2
+  );
+
+  ctx.strokeStyle=stroke;
+
+  ctx.lineWidth=width;
+
+  ctx.stroke();
+
+}
+
+
+/* LIVE PRESSURE GAUGE */
+
+function gasGauge(q) {
+
+  const x=710;
+  const y=184;
+  const r=92;
+
+  const from=Math.PI*.75;
+
+  const to=Math.PI*2.25;
+
+  const angle=v=>
+    from+(to-from)*clampV(v/gasMax);
+
+  ctx.save();
+
+  ctx.lineCap="round";
+
+  ctx.beginPath();
+
+  ctx.arc(x,y,r,from,to);
+
+  ctx.strokeStyle="#20374a";
+
+  ctx.lineWidth=18;
+
+  ctx.stroke();
+
+  const g=ctx.createLinearGradient(
+    x-r,y,x+r,y
+  );
+
+  g.addColorStop(0,"#77dce6");
+  g.addColorStop(.56,"#91cfff");
+  g.addColorStop(1,"#f2be82");
+
+  ctx.beginPath();
+
+  ctx.arc(x,y,r,from,angle(q.p));
+
+  ctx.strokeStyle=g;
+
+  ctx.lineWidth=12;
+
+  ctx.stroke();
+
+  for(let i=0;i<=8;i++) {
+
+    let a=from+(to-from)*i/8;
+
+    line(
+      x+Math.cos(a)*(r-17),
+      y+Math.sin(a)*(r-17),
+      x+Math.cos(a)*(r-26),
+      y+Math.sin(a)*(r-26),
+      "#91aebe",2
+    );
+
+  }
+
+  const a=angle(q.p);
+
+  line(
+    x,y,
+    x+Math.cos(a)*64,
+    y+Math.sin(a)*64,
+    "#e7f7ff",4
+  );
+
+  circle(x,y,8,"#d8eaf4");
+
+  ctx.restore();
+
+  text(
+    "IDEAL GAS PRESSURE",
+    x,61,"#adc8dc",13,"center"
+  );
+
+  text(
+    f(q.p,1),
+    x,274,"#d8f6ff",35,"center"
+  );
+
+  text(
+    "kPa",x,296,
+    "#a5bbcf",14,"center"
+  );
+
+  text(
+    "0",x-83,259,
+    "#8faabd",12,"center"
+  );
+
+  text(
+    f(gasMax,0),x+84,259,
+    "#8faabd",12,"center"
+  );
+
+}
+
+
+/* PARTICLE PATH AND WALL COLLISION */
+
+function gasParticle(i,q,t,y) {
+
+  const rad=4.1;
+
+  const w=gasR-gasL-2*rad-8;
+
+  const h=Math.max(
+    2,gasFloor-y-2*rad-9
+  );
+
+  let speed=
+    78*Math.sqrt(q.t/300)*
+    (.75+.5*rnd(i+23));
+
+  const vx=
+    Math.cos(rnd(i+520)*Math.PI*2)*speed;
+
+  const vy=
+    Math.sin(rnd(i+520)*Math.PI*2)*speed;
+
+  let ux=rnd(i*7+1)*2+t*vx/w;
+
+  let uy=rnd(i*7+4)*2+t*vy/h;
+
+  return {
+
+    x:gasL+4+rad+bounce(ux)*w,
+
+    y:y+5+rad+bounce(uy)*h,
+
+    impact:Math.min(
+      bounce(ux)*w,
+      (1-bounce(ux))*w,
+      bounce(uy)*h,
+      (1-bounce(uy))*h
+    )<3,
+
+    rad
+
+  };
+
+}
+
+
+/* GAS CHAMBER VISUAL */
+
+function gasCutaway(q,t,values) {
+
+  header();
+
+  const y=gasY(q.v);
+
+  const cx=(gasL+gasR)/2;
+
+  const rx=(gasR-gasL)/2;
+
+  const ry=24;
+
+  rect(
+    25,63,546,396,
+    gradient(25,63,25,459,"#112739","#091724")
+  );
+
+  metal(28,85,17,358);
+
+  metal(541,85,21,358);
+
+  capsule(
+    38,442,534,22,
+    "#2a4155","#56738b"
+  );
+
+  ctx.save();
+
+  ctx.beginPath();
+
+  ctx.rect(
+    gasL,y,
+    gasR-gasL,gasFloor-y
+  );
+
+  ctx.clip();
+
+  rect(
+    gasL,y,
+    gasR-gasL,gasFloor-y,
+    gradient(
+      gasL,y,gasR,gasFloor,
+      "#164156","#10273e"
+    )
+  );
+
+  const count=Math.round(q.n*64);
+
+  const tint=q.t>390
+    ?"#f5bd8b"
+    :q.t<260
+    ?"#8ccfff"
+    :"#a6e3ed";
+
+  for(let i=0;i<count;i++) {
+
+    let z=gasParticle(i,q,t,y);
+
+    if(i===0) {
+
+      for(let k=14;k>0;k--) {
+
+        let a=gasParticle(
+          i,q,t-k*.035,y
+        );
+
+        let b=gasParticle(
+          i,q,t-(k-1)*.035,y
+        );
+
+        line(
+          a.x,a.y,b.x,b.y,
+          `rgba(255,223,147,${.65*(1-k/15)})`,
+          2.5
+        );
+
+      }
+
+    }
+
+    if(z.impact) {
+
+      circle(z.x,z.y,10,"#c4eaff22");
+
+      circle(z.x,z.y,7,"#c4eaff16");
+
+    }
+
+    orb(
+      z.x,z.y,
+      i===0?6:z.rad,
+      i===0?"#ffdc94":tint
+    );
+
+  }
+
+  rect(
+    gasL,y,12,gasFloor-y,
+    "#d5f3ff18"
+  );
+
+  rect(
+    gasR-10,y,10,gasFloor-y,
+    "#b9e8ff12"
+  );
+
+  ctx.restore();
+
+
+  /* CYLINDER BASE */
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    cx,gasFloor,rx,ry,
+    0,0,Math.PI*2
+  );
+
+  ctx.fillStyle=gradient(
+    gasL,gasFloor,gasR,gasFloor,
+    "#172c3c","#718a9b"
+  );
+
+  ctx.fill();
+
+  ring(
+    cx,gasFloor,rx,ry,
+    "#b1cfdd",2
+  );
+
+
+  /* MOVING PISTON */
+
+  metal(
+    cx-15,65,30,
+    Math.max(1,y-65)
+  );
+
+  capsule(
+    cx-39,55,78,20,
+    "#59798c","#c0d5df"
+  );
+
+  metal(
+    gasL-6,y-14,
+    gasR-gasL+12,16
+  );
+
+  ctx.beginPath();
+
+  ctx.ellipse(
+    cx,y-14,rx+6,ry,
+    0,0,Math.PI*2
+  );
+
+  ctx.fillStyle=gradient(
+    gasL,y-30,gasR,y,
+    "#6b8b9d","#c5d6e0"
+  );
+
+  ctx.fill();
+
+  ring(
+    cx,y-14,rx+6,ry,
+    "#d3e6ee",1.5
+  );
+
+  ring(
+    cx,y-13,rx-6,ry-5,
+    "#526f80",1
+  );
+
+  line(
+    gasL,gasTop,gasL,gasFloor,
+    "#8eb1c6",2
+  );
+
+  line(
+    gasR,gasTop,gasR,gasFloor,
+    "#8eb1c6",2
+  );
+
+
+  /* VOLUME SCALE */
+
+  for(let v=5;v<=50;v+=5) {
+
+    const yy=gasY(v);
+
+    line(78,yy,91,yy,"#7895ac",1.4);
+
+    if(v%10===0||v===5) {
+
+      text(
+        String(v),74,yy+4,
+        "#a4bed0",12,"right"
+      );
+
+    }
+
+  }
+
+  text(
+    "L",72,63,
+    "#9cb7c9",12,"right"
+  );
+
+  capsule(
+    180,y-34,250,23,
+    "#0a1b28","#214055"
+  );
+
+  text(
+    "↕ DRAG PISTON · "+f(q.v,1)+" L",
+    305,y-17,"#d9f6ff",13,"center"
+  );
+
+  gasGauge(q);
+
+
+  /* TEMPERATURE AND MOLECULAR ENERGY */
+
+  panel(596,321,263,103,"#0c1e2f");
+
+  text(
+    "TEMPERATURE",
+    612,343,"#a4bdd1",13
+  );
+
+  text(
+    f(q.t,0)+" K",
+    612,373,"#e8f5fd",25
+  );
+
+  text(
+    "MEAN ENERGY",
+    740,343,"#a4bdd1",12
+  );
+
+  text(
+    f(1.5*8.314*q.t/1000,2)+" kJ/mol",
+    740,373,"#e8f5fd",16
+  );
+
+  rect(612,391,230,5,"#264159");
+
+  rect(
+    612,391,
+    230*(q.t-200)/300,
+    5,"#82d4ed"
+  );
+
+  text(
+    "Gold tracer: one illustrative particle path",
+    47,484,"#b4c9d9",14
+  );
+
+  text(
+    f(q.n,1)+" mol · "+
+    f(q.n/q.v,3)+" mol/L",
+    857,447,"#c3dbe9",16,"right"
+  );
+
+  text(
+    "Wall reflections illustrate gas motion",
+    857,473,"#a2b9cd",13,"right"
+  );
+
+}
+
+
+/* LIVE CAUSE-AND-EFFECT EXPLANATION */
+
+function causalText(q,v) {
+
+  switch(lab.icon) {
+
+    case "reef":
+
+      return `At pH ${f(v[0])}, hydrogen ion activity is ${f(q.factor,2)} times the selected reference. The dots represent that ratio. The reef is context, not a prediction of coral damage.`;
+
+    case "reaction":
+
+      return `At ${f(q.t)} seconds, ${f((1-q.left)*100)}% has converted into product. Changing the rate constant or time changes the reactant and product populations.`;
+
+    case "ice":
+
+      return `Pure water favors ice below 0°C. The selected salt solution has an ideal freezing point of ${f(q.fp)}°C. Crossing either threshold changes the illustrated phase.`;
+
+    case "cell":
+
+      return `Water moves in both directions. ${Math.abs(q.dp)<1e-7?"Equal modeled osmolarity gives balanced exchange.":q.dp>0?"The net tendency is toward the inside.":"The net tendency is toward the outside."} Flow markers illustrate direction, not an actual transport rate.`;
+
+    case "gas":
+
+      return `Volume ${f(q.v)} L determines piston height. Gas amount controls the illustrative particle count. Temperature determines relative particle speed. Ideal pressure is ${f(q.p)} kPa.`;
+
+    case "light":
+
+      return `Sample width represents optical path length. Concentration controls absorber density. Molar absorptivity also affects light loss. ${f(q.t*100,3)}% of light is transmitted.`;
+
+    case "balance":
+
+      return `Product B is ${f(q.now*100)}% now and approaches ${f(q.eq*100)}% at equilibrium. The opposing arrows show relative reaction rates.`;
+
+    case "battery":
+
+      return `The concentration difference produces ${f(q.e*1000,2)} mV of signed open-circuit potential. Reversing the gradient reverses polarity, not a sustained current.`;
+
+    case "decay":
+
+      return `After ${f(q.t/q.h)} half-lives, ${f(q.n*100,4)}% of the expected parent population remains. The markers do not predict the decay of individual atoms.`;
+
+    case "chrom":
+
+      return `Each pigment travels its retention factor multiplied by the solvent-front distance. Their centers are now ${f(Math.abs(q.x-q.y))} cm apart.`;
+
+  }
+
+}
+
+
+/* LIVE RENDERING AND COMPARISON */
+
+function renderCausal() {
+
+  if(mode==="graph") {
+
+    graph();
+
+    return;
+
+  }
+
+  const v=visualP;
+
+  const q=lab.calc(v);
+
+  if(mode==="compare") {
+
+    header();
+
+    ctx.save();
+
+    ctx.translate(0,115);
+
+    ctx.scale(.5,.5);
+
+    drawCausal(
+      lab.calc(baseline),
+      visualTick,baseline
+    );
+
+    ctx.restore();
+
+    ctx.save();
+
+    ctx.translate(450,115);
+
+    ctx.scale(.5,.5);
+
+    drawCausal(q,visualTick,v);
+
+    ctx.restore();
+
+    text(
+      "SAVED BASELINE",
+      225,90,"#a3bed1",20,"center"
+    );
+
+    text(
+      "CURRENT SCENARIO",
+      675,90,color(),20,"center"
+    );
+
+    line(450,100,450,400,"#3a566c",2);
+
+    text(
+      "Same schematic scale - conditions transition smoothly",
+      450,450,"#a8c4d6",16,"center"
+    );
+
+  } else {
+
+    drawCausal(q,visualTick,v);
+
+  }
+
+}
+
+
+/* SMOOTH VARIABLE TRANSITIONS */
+
+function motionFrame(now) {
+
+  const dt=Math.min(
+    .05,
+    Math.max(0,(now-lastVisual)/1000||0)
+  );
+
+  lastVisual=now;
+
+  let changed=false;
+
+  visualP=p.map((v,i)=>{
+
+    let old=visualP[i];
+
+    let next=reduced||!liveMotion
+      ?v
+      :mix(old,v,1-Math.exp(-dt*10));
+
+    if(
+      Math.abs(next-v)<
+      Math.max(1e-9,lab.knobs[i].step*.002)
+    ) {
+
+      next=v;
+
+    }
+
+    if(next!==old) changed=true;
+
+    return next;
+
+  });
+
+  if(liveMotion) visualTick+=dt;
+
+  if(
+    mode!=="graph" &&
+    (liveMotion||changed) &&
+    now-motionFrame.last>32
+  ) {
+
+    renderCausal();
+
+    motionFrame.last=now;
+
+  }
+
+  requestAnimationFrame(motionFrame);
+
+}
+
+motionFrame.last=0;
+
+
+render=function() {
+
+  if(reduced||!liveMotion) {
+
+    visualP=[...p];
+
+  }
+
+  if(mode==="graph") {
+
+    graph();
+
+  } else {
+
+    renderCausal();
+
+  }
+
+};
+
+
+const baseUpdate=update;
+
+update=function() {
+
+  baseUpdate();
+
+  if(mode==="scene") {
+
+    $("perspective").textContent=
+      causalText(lab.calc(p),p);
+
+  }
+
+};
+
+
+const baseSetMode=setMode;
+
+setMode=function(v) {
+
+  baseSetMode(v);
+
+  if(v==="scene") {
+
+    $("perspective").textContent=
+      causalText(lab.calc(p),p);
+
+  }
+
+};
+
+
+/* ANIMATION PLAY AND PAUSE */
+
+const motionButton=
+  document.createElement("button");
+
+motionButton.type="button";
+
+motionButton.textContent=liveMotion
+  ?"Pause visual motion"
+  :"Enable visual motion";
+
+motionButton.setAttribute(
+  "aria-pressed",String(liveMotion)
+);
+
+motionButton.onclick=()=>{
+
+  liveMotion=!liveMotion;
+
+  motionButton.textContent=liveMotion
+    ?"Pause visual motion"
+    :"Enable visual motion";
+
+  motionButton.setAttribute(
+    "aria-pressed",String(liveMotion)
+  );
+
+  if(!liveMotion) {
+
+    visualP=[...p];
+
+  }
+
+  render();
+
+};
+
+document.querySelector(
+  ".scene-head .row"
+).append(motionButton);
+
+
+$("playNote").textContent+=
+  " Visual motion reacts automatically to controls. The timeline and motion toggle are separate.";
+
+
+const visualNote=
+  document.createElement("p");
+
+visualNote.className="tiny";
+
+visualNote.style.cssText=
+  "padding:0 18px 12px;margin:0";
+
+visualNote.textContent=
+  "Live readings show the selected condition immediately. Illustrations transition to that condition. Motion speed and particle counts are schematic, not full molecular dynamics.";
+
+$("perspective").after(visualNote);
+
+
+/* DIRECT INTERACTION — DRAG PISTON */
+
+if(lab.icon==="gas") {
+
+  let dragging=false;
+
+  const coords=e=>{
+
+    const r=cv.getBoundingClientRect();
+
+    return [
+
+      (e.clientX-r.left)*W/r.width,
+
+      (e.clientY-r.top)*H/r.height
+
+    ];
+
+  };
+
+
+  const change=e=>{
+
+    const [,y]=coords(e);
+
+    const k=lab.knobs[0];
+
+    let v=Math.max(
+      k.min,
+      Math.min(
+        k.max,
+        Math.round(
+          (gasFloor-y)/
+          (gasFloor-gasTop)*50/k.step
+        )*k.step
+      )
+    );
+
+    $("k0").value=v;
+
+    $("k0").dispatchEvent(
+      new Event("input",{bubbles:true})
+    );
+
+    visualP=[...p];
+
+    render();
+
+  };
+
+
+  cv.style.touchAction="pan-y";
+
+  cv.setAttribute(
+    "aria-label",
+    "Gas chamber cutaway. Drag piston or use the volume slider."
+  );
+
+
+  cv.addEventListener("pointerdown",e=>{
+
+    if(mode!=="scene") return;
+
+    const [x,y]=coords(e);
+
+    if(
+      x<gasL-15||
+      x>gasR+15||
+      Math.abs(y-gasY(visualP[0]))>46
+    ) return;
+
+    dragging=true;
+
+    cv.setPointerCapture(e.pointerId);
+
+    cv.style.touchAction="none";
+
+    e.preventDefault();
+
+    change(e);
+
+  });
+
+
+  cv.addEventListener("pointermove",e=>{
+
+    if(dragging) {
+
+      change(e);
+
+    } else if(mode==="scene") {
+
+      const [x,y]=coords(e);
+
+      cv.style.cursor=
+        x>gasL-15&&
+        x<gasR+15&&
+        Math.abs(y-gasY(visualP[0]))<46
+        ?"ns-resize"
+        :"default";
+
+    }
+
+  });
+
+
+  const finish=()=>{
+
+    dragging=false;
+
+    cv.style.touchAction="pan-y";
+
+  };
+
+  cv.addEventListener("pointerup",finish);
+
+  cv.addEventListener("pointercancel",finish);
+
+  cv.addEventListener(
+    "lostpointercapture",finish
+  );
+
+
+  const note=document.createElement("p");
+
+  note.className="sim-direct";
+
+  note.textContent=
+    "Drag the piston in Explore view, or use the Volume slider. The apparatus, pressure gauge and tracer respond to the same controls.";
+
+  $("perspective").after(note);
+
+}
+
+
+/* SIMPLIFY CONTROLS */
+
+if(!(lab.icon in timeIndex)) {
+
+  $("play").hidden=true;
+
+  $("playNote").textContent=
+    "Visual motion starts automatically unless reduced motion is enabled. Use the motion toggle to pause or resume.";
+
+}
+
+
+/* FULLSCREEN EXPLORATION */
+
+const full=document.createElement("button");
+
+full.type="button";
+
+full.textContent="Fullscreen";
+
+if(document.fullscreenEnabled) {
+
+  full.onclick=()=>{
+
+    if(document.fullscreenElement) {
+
+      document.exitFullscreen().catch(()=>{});
+
+    } else {
+
+      cv.parentElement
+        .requestFullscreen()
+        .catch(()=>{});
+
+    }
+
+  };
+
+  document.querySelector(
+    ".scene-head .row"
+  ).append(full);
+
+}
+
+
+/* START SIMULATION V3 */
+
+update();
+
+requestAnimationFrame(motionFrame);
+
+})();
+</script>
+
+</body>
+</html>
+
