@@ -78,6 +78,7 @@
           About
         </a>
 <a href="privacy.html">Privacy Policy</a>
+<a href="contact.html">Contact</a>
         <span>
           © ${new Date().getFullYear()} What If Lab
         </span>
