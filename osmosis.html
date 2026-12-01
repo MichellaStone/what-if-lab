@@ -1,0 +1,1104 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width,initial-scale=1">
+<title>Living Cell | What If Lab</title>
+
+<style>
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --bg:#090d17;
+  --panel:#111827;
+  --line:#26384b;
+  --muted:#a9bdd0;
+  --accent:#83e8d7;
+}
+body{
+  margin:0;
+  background:var(--bg);
+  color:#edf6ff;
+  font-family:Inter,system-ui,sans-serif;
+  line-height:1.65;
+}
+button,input{font:inherit}
+a{color:var(--accent);text-decoration:none}
+button{
+  cursor:pointer;
+  color:#e2edf6;
+  border:1px solid #365168;
+  background:#172538;
+  padding:10px 15px;
+  border-radius:9px;
+}
+button:hover,button.active{
+  border-color:var(--accent);
+  color:var(--accent);
+}
+button:focus-visible,a:focus-visible,
+input:focus-visible{
+  outline:3px solid var(--accent);
+  outline-offset:3px;
+}
+.wrap{
+  width:min(1400px,94%);
+  margin:auto;
+}
+header{
+  border-bottom:1px solid var(--line);
+}
+header .wrap{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  min-height:72px;
+  gap:15px;
+}
+.logo{
+  font-size:25px;
+  font-weight:800;
+  color:#fff;
+}
+.logo span{color:#a69aff}
+.intro{padding:36px 0 20px}
+.eyebrow{
+  color:var(--accent);
+  font-size:11px;
+  letter-spacing:2px;
+  font-weight:750;
+}
+h1{
+  font-size:clamp(34px,5vw,60px);
+  letter-spacing:-.05em;
+  line-height:1.1;
+  margin:12px 0;
+}
+h2{line-height:1.3}
+p{color:var(--muted)}
+.workspace{
+  display:grid;
+  grid-template-columns:minmax(0,2.5fr)
+    minmax(280px,1fr);
+  gap:16px;
+  align-items:start;
+}
+.panel{
+  border:1px solid var(--line);
+  background:var(--panel);
+  border-radius:16px;
+  overflow:hidden;
+  min-width:0;
+}
+.pad{padding:22px}
+.toolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:14px;
+}
+.row{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+canvas{
+  width:100%;
+  height:auto;
+  display:block;
+  background:#081c2a;
+}
+.control{
+  border-bottom:1px solid var(--line);
+  margin-bottom:20px;
+  padding-bottom:20px;
+}
+.control label{
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-size:14px;
+  font-weight:700;
+}
+output{color:var(--accent)}
+input[type=range]{
+  width:100%;
+  margin:16px 0 5px;
+  accent-color:var(--accent);
+}
+.ends{
+  display:flex;
+  justify-content:space-between;
+  color:var(--muted);
+  font-size:11px;
+}
+.status{
+  color:var(--accent);
+  font-weight:650;
+}
+.metrics{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:12px;
+  margin:18px 0;
+}
+.metric{padding:17px}
+.metric small{
+  color:var(--muted);
+  font-size:12px;
+}
+.metric strong{
+  display:block;
+  font-size:clamp(19px,3vw,28px);
+  color:var(--accent);
+  overflow-wrap:anywhere;
+}
+.science{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:14px;
+  margin:20px 0;
+}
+.note{
+  font-size:13px;
+  color:var(--muted);
+}
+.formula{
+  padding:16px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  color:var(--accent);
+  background:#091622;
+}
+.legend{
+  display:flex;
+  gap:18px;
+  flex-wrap:wrap;
+  padding:14px;
+  font-size:12px;
+  color:var(--muted);
+}
+.dot{
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  display:inline-block;
+  margin-right:5px;
+}
+footer{
+  border-top:1px solid var(--line);
+  padding:25px 0;
+  margin-top:35px;
+}
+@media(max-width:900px){
+  .workspace,.science{
+    grid-template-columns:1fr;
+  }
+  .metrics{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+}
+@media(max-width:500px){
+  .pad{padding:15px}
+  .toolbar button{
+    font-size:12px;
+    padding:8px 10px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="index.html">
+      whatif<span>lab.</span>
+    </a>
+    <a href="index.html#experiments">
+      ← All experiments
+    </a>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="intro">
+  <div class="eyebrow">
+    EXPERIMENT 54 / LIVING CHEMISTRY
+  </div>
+  <h1>What if cells lost control of water?</h1>
+  <p>
+    Enter a microscopic world. Change the
+    surrounding solution and observe how
+    water movement transforms a living cell.
+  </p>
+</section>
+
+<section class="workspace">
+
+  <article class="panel">
+
+    <div class="toolbar">
+
+      <span class="eyebrow">
+        MICROSCOPIC EXPLORER
+      </span>
+
+      <div class="row">
+        <button id="cellView" class="active">
+          Whole cell
+        </button>
+        <button id="membraneView">
+          Membrane zoom
+        </button>
+        <button id="fullscreen">
+          Fullscreen
+        </button>
+      </div>
+
+    </div>
+
+    <canvas
+      id="scene"
+      width="1000"
+      height="580"
+      role="img"
+      aria-label="Animated idealized cell swelling
+      and shrinking through osmosis">
+    </canvas>
+
+    <div class="legend">
+      <span>
+        <i class="dot" style="background:#85dfff"></i>
+        Water markers
+      </span>
+      <span>
+        <i class="dot" style="background:#ffc48a"></i>
+        Retained solutes
+      </span>
+      <span>
+        <i class="dot" style="background:#83e8d7"></i>
+        Cell membrane
+      </span>
+    </div>
+
+    <div class="pad">
+      <div class="eyebrow">WHAT IS HAPPENING?</div>
+      <p id="explanation"></p>
+    </div>
+
+  </article>
+
+  <aside class="panel pad">
+
+    <div class="eyebrow">CONTROL THE ENVIRONMENT</div>
+
+    <h2>Change the conditions</h2>
+
+    <div class="control">
+      <label>
+        Outside osmolarity
+        <output id="outValue"></output>
+      </label>
+
+      <input id="outside" type="range"
+        min=".15" max=".60" step=".01"
+        value=".30"
+        aria-label="Outside osmolarity">
+
+      <div class="ends">
+        <span>Dilute</span>
+        <span>Concentrated</span>
+      </div>
+    </div>
+
+    <div class="control">
+      <label>
+        Water permeability
+        <output id="permValue"></output>
+      </label>
+
+      <input id="permeability"
+        type="range"
+        min="0" max="1" step=".05"
+        value="1"
+        aria-label="Water permeability">
+
+      <div class="ends">
+        <span>Closed</span>
+        <span>Open</span>
+      </div>
+    </div>
+
+    <div class="eyebrow">EXPLORE SCENARIOS</div>
+
+    <div class="row" style="margin:12px 0 20px">
+      <button data-osm=".15">Hypotonic</button>
+      <button data-osm=".30">Isotonic</button>
+      <button data-osm=".60">Hypertonic</button>
+    </div>
+
+    <div class="row">
+      <button id="pause">Pause</button>
+      <button id="reset">Reset cell</button>
+    </div>
+
+    <p class="status" id="status"></p>
+
+    <p class="note">
+      Animation time is illustrative.
+      This is an idealized osmotic model,
+      not a medical prediction.
+    </p>
+
+  </aside>
+
+</section>
+
+<section class="metrics">
+
+  <div class="panel metric">
+    <small>Current cell volume</small>
+    <strong id="volume"></strong>
+  </div>
+
+  <div class="panel metric">
+    <small>Internal osmolarity</small>
+    <strong id="inside"></strong>
+  </div>
+
+  <div class="panel metric">
+    <small>Net water movement</small>
+    <strong id="direction"></strong>
+  </div>
+
+  <div class="panel metric">
+    <small>Ideal equilibrium volume</small>
+    <strong id="target"></strong>
+  </div>
+
+</section>
+
+<section class="panel pad">
+
+  <div class="eyebrow">
+    LIVE CELL VOLUME HISTORY
+  </div>
+
+  <canvas id="history"
+    width="1000" height="180"
+    aria-label="Cell volume history">
+  </canvas>
+
+  <p class="note">
+    Relative volume during this simulation.
+    The horizontal axis is illustrative time.
+  </p>
+
+</section>
+
+<section class="science">
+
+  <article class="panel pad">
+    <div class="eyebrow">01 / THE MECHANISM</div>
+    <h2>Why water moves</h2>
+    <p>
+      A selectively permeable membrane allows
+      water to cross while retaining selected
+      dissolved particles. Differences in
+      osmolarity drive net water movement.
+    </p>
+  </article>
+
+  <article class="panel pad">
+    <div class="eyebrow">02 / CELL RESPONSE</div>
+    <h2>Swelling and shrinking</h2>
+    <p>
+      An animal cell can swell in a hypotonic
+      environment and shrink in a hypertonic
+      environment. Excessive swelling may cause
+      lysis in real cells.
+    </p>
+  </article>
+
+  <article class="panel pad">
+    <div class="eyebrow">03 / HUMAN BIOLOGY</div>
+    <h2>Why balance matters</h2>
+    <p>
+      The body regulates water and dissolved
+      substances to support normal cellular
+      function. Kidneys and hormones contribute
+      to this regulation.
+    </p>
+  </article>
+
+</section>
+
+<article class="panel pad">
+
+  <div class="eyebrow">SCIENTIFIC MODEL</div>
+
+  <h2>The mathematics behind the cell</h2>
+
+  <div class="formula">
+    Internal concentration = 0.30 / Relative volume
+    <br>
+    Ideal equilibrium volume = 0.30 / Outside osmolarity
+  </div>
+
+  <p>
+    The amount of retained solute stays constant.
+    Water entering the cell dilutes the internal
+    solution; water leaving concentrates it.
+    With a permeable membrane, the simplified
+    model approaches equal osmolarity.
+  </p>
+
+  <p class="note">
+    Assumptions: constant external reservoir,
+    impermeant solute, ideal dilute solutions,
+    negligible membrane mechanical pressure and
+    negligible inactive volume. The cell is
+    schematic; rupture, metabolism, active
+    transport and real transport rates are not
+    calculated.
+  </p>
+
+  <h3>Scientific resources</h3>
+
+  <p>
+    <a href="https://openstax.org/books/biology-2e/pages/5-2-passive-transport"
+       target="_blank" rel="noopener">
+      OpenStax Biology — Passive Transport ↗
+    </a>
+  </p>
+
+  <p>
+    <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3698627/"
+       target="_blank" rel="noopener">
+      Research — Cell volume and osmotic models ↗
+    </a>
+  </p>
+
+</article>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="chemistry-worlds.html?lab=gas-chamber">
+      Next discovery: Gas Chamber →
+    </a>
+  </div>
+</footer>
+
+
+<script>
+"use strict";
+
+const $=id=>document.getElementById(id);
+const cv=$("scene");
+const c=cv.getContext("2d");
+
+const W=1000,H=580;
+const TAU=Math.PI*2;
+
+const WATER="#85dfff";
+const SOLUTE="#ffc48a";
+const MEM="#83e8d7";
+
+const random=i=>{
+  const v=Math.sin(i*127.1+19.7)*43758.5453;
+  return v-Math.floor(v);
+};
+
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+const reduced=matchMedia(
+  "(prefers-reduced-motion: reduce)"
+).matches;
+
+let volume=1;
+let outside=.3;
+let permeability=1;
+let running=!reduced;
+let view="cell";
+let time=0;
+let last=0;
+let history=[1];
+let historyTimer=0;
+
+function modelStep(v,out,perm,dt){
+  return v+(.30/out-v)*
+    (1-Math.exp(-dt*.65*perm));
+}
+
+function circle(x,y,r,col){
+  c.beginPath();
+  c.arc(x,y,r,0,TAU);
+  c.fillStyle=col;
+  c.fill();
+}
+
+function line(x,y,X,Y,col,width=1){
+  c.beginPath();
+  c.moveTo(x,y);
+  c.lineTo(X,Y);
+  c.strokeStyle=col;
+  c.lineWidth=width;
+  c.stroke();
+}
+
+function text(s,x,y,col="#c6dce9",size=18,align="left"){
+  c.font=`${size}px system-ui`;
+  c.fillStyle=col;
+  c.textAlign=align;
+  c.fillText(s,x,y);
+}
+
+function orb(x,y,r,col){
+  let g=c.createRadialGradient(
+    x-r*.3,y-r*.4,0,x,y,r
+  );
+  g.addColorStop(0,"#e9fbff");
+  g.addColorStop(.35,col);
+  g.addColorStop(1,"#17374b");
+  circle(x,y,r,g);
+}
+
+function background(){
+
+  const g=c.createRadialGradient(
+    500,260,20,500,260,650
+  );
+
+  g.addColorStop(0,"#163d50");
+  g.addColorStop(.55,"#0c2537");
+  g.addColorStop(1,"#06111c");
+
+  c.fillStyle=g;
+  c.fillRect(0,0,W,H);
+
+  for(let i=0;i<120;i++){
+    let x=random(i)*W;
+    let y=random(i+350)*H;
+    circle(x,y,1.4,"#a5dbed25");
+  }
+}
+
+function wholeCell(){
+
+  background();
+
+  const cx=500,cy=278;
+
+  const R=142*Math.cbrt(volume);
+
+  const internal=.30/volume;
+  const delta=internal-outside;
+
+  // Surrounding retained solute.
+
+  for(let i=0;i<Math.round(outside*190);i++){
+
+    const x=20+random(i+30)*960;
+    const y=55+random(i+900)*465;
+
+    if(Math.hypot(x-cx,y-cy)>R+25){
+      orb(x,y,4.5,SOLUTE);
+    }
+  }
+
+  // Initial-volume reference.
+
+  c.beginPath();
+  c.arc(cx,cy,142,0,TAU);
+  c.setLineDash([6,8]);
+  c.strokeStyle="#b8dce77a";
+  c.lineWidth=1.5;
+  c.stroke();
+  c.setLineDash([]);
+
+  // Cell body and translucent membrane.
+
+  c.save();
+
+  c.shadowColor="#52d8ca66";
+  c.shadowBlur=28;
+
+  const body=c.createRadialGradient(
+    cx-R*.3,cy-R*.35,0,
+    cx,cy,R
+  );
+
+  body.addColorStop(0,"#4d91aa");
+  body.addColorStop(.52,"#24536b");
+  body.addColorStop(.87,"#163c52");
+  body.addColorStop(1,"#64c8bd");
+
+  circle(cx,cy,R,body);
+
+  c.restore();
+
+  // Internal solute amount is conserved.
+
+  for(let i=0;i<46;i++){
+
+    const a=random(i+650)*TAU+time*.08;
+
+    const r=Math.sqrt(random(i+110))*R*.84;
+
+    orb(
+      cx+Math.cos(a)*r,
+      cy+Math.sin(a)*r,
+      5.2,SOLUTE
+    );
+  }
+
+  // Internal schematic water density.
+
+  for(let i=0;i<Math.round(42*volume);i++){
+
+    const a=random(i+2000)*TAU+time*.14;
+
+    const r=Math.sqrt(random(i+2300))*R*.85;
+
+    circle(
+      cx+Math.cos(a)*r,
+      cy+Math.sin(a)*r,
+      2.2,"#87d9f1a8"
+    );
+  }
+
+  // Membrane proteins follow changing cell size.
+
+  for(let i=0;i<64;i++){
+
+    const a=i/64*TAU;
+
+    let x=cx+Math.cos(a)*R;
+    let y=cy+Math.sin(a)*R;
+
+    circle(x,y,4.3,MEM);
+
+    circle(
+      cx+Math.cos(a)*(R-10),
+      cy+Math.sin(a)*(R-10),
+      3.1,"#71b7b5"
+    );
+  }
+
+  // Bidirectional water crossings.
+  // More crossing markers in the net direction.
+
+  let bias=clamp(delta/.30,-1,1);
+
+  let inward=Math.round(
+    (10+8*bias)*permeability
+  );
+
+  let outward=Math.round(
+    (10-8*bias)*permeability
+  );
+
+  for(const dir of [-1,1]){
+
+    const count=dir===-1?inward:outward;
+
+    for(let i=0;i<count;i++){
+
+      const a=(i+.35)/Math.max(1,count)*TAU
+        +(dir===1?.19:0);
+
+      const u=(
+        random(i+500+dir*40)+
+        time*.38*permeability
+      )%1;
+
+      const r=R+dir*(u-.5)*135;
+
+      const x=cx+Math.cos(a)*r;
+      const y=cy+Math.sin(a)*r;
+
+      line(
+        x,y,
+        x-Math.cos(a)*dir*15,
+        y-Math.sin(a)*dir*15,
+        "#86dfff65",2
+      );
+
+      orb(x,y,4.8,WATER);
+    }
+  }
+
+  text("EXTRACELLULAR FLUID",
+    25,35,"#a5cfda",15);
+
+  text("Outside: "+outside.toFixed(2)+" osmol/L",
+    25,63,"#d6eaf4",17);
+
+  text("Idealized cell",
+    975,35,"#a5cfda",14,"right");
+
+  text("Volume: "+(volume*100).toFixed(1)+"%",
+    500,528,MEM,26,"center");
+
+  text("Dashed circle = original cell size",
+    500,554,"#bfd5e0",14,"center");
+}
+
+function membraneZoom(){
+
+  background();
+
+  c.fillStyle="#17485c66";
+  c.fillRect(30,65,940,205);
+
+  c.fillStyle="#21496388";
+  c.fillRect(30,310,940,220);
+
+  text("EXTRACELLULAR FLUID",
+    35,34,"#b5e2ec",17);
+
+  text("CELL INTERIOR",
+    35,559,"#b5e2ec",17);
+
+  const internal=.30/volume;
+  const delta=internal-outside;
+
+  // Membrane bilayer and water channels.
+
+  const channels=[220,500,780];
+
+  for(let i=0;i<58;i++){
+
+    const x=28+i*16.6;
+
+    if(channels.some(v=>Math.abs(x-v)<27))
+      continue;
+
+    line(x,270,x-3,287,"#9fe0c5",2);
+    line(x,310,x+3,293,"#9fe0c5",2);
+
+    orb(x,265,5.5,MEM);
+    orb(x,315,5.5,MEM);
+  }
+
+  for(const x of channels){
+
+    const g=c.createLinearGradient(
+      x-22,265,x+22,265
+    );
+
+    g.addColorStop(0,"#405b8a");
+    g.addColorStop(.5,"#b3a5ee");
+    g.addColorStop(1,"#405b8a");
+
+    c.fillStyle=g;
+    c.fillRect(x-24,255,48,70);
+
+    c.fillStyle="#0a263c";
+    c.fillRect(x-7,255,14,70);
+  }
+
+  // Retained solutes remain on each side.
+
+  for(let i=0;i<Math.round(outside*110);i++){
+
+    orb(
+      45+random(i+900)*910,
+      90+random(i+3000)*140,
+      6,SOLUTE
+    );
+  }
+
+  for(let i=0;i<Math.round(internal*110);i++){
+
+    orb(
+      45+random(i+210)*910,
+      355+random(i+2410)*145,
+      6,SOLUTE
+    );
+  }
+
+  // Water traverses membrane channels.
+
+  let bias=clamp(delta/.30,-1,1);
+
+  for(const dir of [-1,1]){
+
+    const n=Math.round(
+      (9+dir*7*bias)*permeability
+    );
+
+    for(let i=0;i<n;i++){
+
+      const x=channels[i%3];
+
+      const u=(
+        random(i+dir*31)+
+        time*.36*permeability
+      )%1;
+
+      const y=290+dir*(u-.5)*250;
+
+      orb(
+        x+dir*3,
+        y,4.8,WATER
+      );
+    }
+  }
+
+  text(
+    "Water-permeable channels",
+    970,345,MEM,15,"right"
+  );
+
+  text(
+    "Outside: "+outside.toFixed(2)+" osmol/L",
+    970,34,"#c1deeb",16,"right"
+  );
+
+  text(
+    "Inside: "+internal.toFixed(3)+" osmol/L",
+    970,559,"#c1deeb",16,"right"
+  );
+}
+
+function updateReadings(){
+
+  const inside=.30/volume;
+  const diff=inside-outside;
+
+  let direction=
+    permeability===0?"Blocked":
+    Math.abs(diff)<.001?"Balanced":
+    diff>0?"Into cell":"Out of cell";
+
+  $("outValue").textContent=
+    outside.toFixed(2);
+
+  $("permValue").textContent=
+    Math.round(permeability*100)+"%";
+
+  $("volume").textContent=
+    (volume*100).toFixed(1)+"%";
+
+  $("inside").textContent=
+    inside.toFixed(3)+" osmol/L";
+
+  $("direction").textContent=direction;
+
+  $("target").textContent=
+    (30/outside).toFixed(1)+"%";
+
+  $("status").textContent=
+    !running?"Simulation paused":
+    permeability===0?"Membrane closed":
+    direction==="Balanced"?"Dynamic equilibrium":
+    direction==="Into cell"?"Cell is gaining water":
+    "Cell is losing water";
+
+  $("explanation").textContent=
+
+    permeability===0
+
+    ?"The modeled membrane is impermeable to water. Cell volume remains unchanged even if a concentration difference exists."
+
+    :Math.abs(diff)<.001
+
+    ?"Water can still cross in both directions. The inward and outward exchange is balanced, so there is no significant net volume change."
+
+    :diff>0
+
+    ?"The surrounding solution is less concentrated than the cell interior. Net water enters, the cell expands, and its internal solutes become more diluted."
+
+    :"The surrounding solution is more concentrated than the cell interior. Net water leaves, the cell shrinks, and the retained solutes become more concentrated.";
+}
+
+function drawHistory(){
+
+  const h=$("history");
+  const g=h.getContext("2d");
+
+  g.fillStyle="#091725";
+  g.fillRect(0,0,1000,180);
+
+  for(const v of [.5,1,1.5,2]){
+
+    const y=155-(v-.5)/1.5*135;
+
+    g.strokeStyle="#30465b";
+
+    g.beginPath();
+    g.moveTo(65,y);
+    g.lineTo(980,y);
+    g.stroke();
+
+    g.fillStyle="#a9c4d6";
+    g.font="12px system-ui";
+    g.fillText(v*100+"%",10,y+4);
+  }
+
+  g.beginPath();
+
+  history.forEach((v,i)=>{
+
+    const x=65+i/Math.max(1,history.length-1)*915;
+
+    const y=155-(v-.5)/1.5*135;
+
+    if(i===0)g.moveTo(x,y);
+    else g.lineTo(x,y);
+  });
+
+  g.strokeStyle=MEM;
+  g.lineWidth=3;
+  g.stroke();
+}
+
+function draw(){
+
+  if(view==="cell")wholeCell();
+  else membraneZoom();
+}
+
+function refresh(){
+
+  updateReadings();
+  draw();
+  drawHistory();
+}
+
+function frame(now){
+
+  const dt=Math.min(.05,(now-last)/1000||0);
+  last=now;
+
+  if(running){
+
+    volume=modelStep(
+      volume,outside,permeability,dt
+    );
+
+    time+=dt;
+
+    historyTimer+=dt;
+
+    if(historyTimer>=.25){
+
+      historyTimer=0;
+
+      history.push(volume);
+
+      if(history.length>240)history.shift();
+
+      updateReadings();
+      drawHistory();
+    }
+
+    draw();
+  }
+
+  requestAnimationFrame(frame);
+}
+
+function applyCondition(){
+
+  outside=Number($("outside").value);
+
+  permeability=Number(
+    $("permeability").value
+  );
+
+  refresh();
+}
+
+$("outside").oninput=applyCondition;
+
+$("permeability").oninput=applyCondition;
+
+document.querySelectorAll("[data-osm]")
+  .forEach(b=>{
+
+    b.onclick=()=>{
+
+      $("outside").value=b.dataset.osm;
+
+      applyCondition();
+    };
+  });
+
+$("pause").onclick=()=>{
+
+  running=!running;
+
+  $("pause").textContent=
+    running?"Pause":"Resume";
+
+  refresh();
+};
+
+$("reset").onclick=()=>{
+
+  volume=1;
+  time=0;
+  history=[1];
+
+  $("outside").value=.30;
+  $("permeability").value=1;
+
+  applyCondition();
+};
+
+$("cellView").onclick=()=>{
+
+  view="cell";
+
+  $("cellView").classList.add("active");
+
+  $("membraneView").classList.remove("active");
+
+  draw();
+};
+
+$("membraneView").onclick=()=>{
+
+  view="membrane";
+
+  $("membraneView").classList.add("active");
+
+  $("cellView").classList.remove("active");
+
+  draw();
+};
+
+$("fullscreen").onclick=()=>{
+
+  if(document.fullscreenElement){
+
+    document.exitFullscreen?.().catch(()=>{});
+
+  }else{
+
+    cv.requestFullscreen?.().catch(()=>{});
+
+  }
+};
+
+$("pause").textContent=
+  running?"Pause":"Resume";
+
+refresh();
+
+requestAnimationFrame(frame);
+
+</script>
+
+</body>
+</html>
