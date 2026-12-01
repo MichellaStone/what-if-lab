@@ -1,0 +1,141 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Behind the Lab | What If Lab</title>
+
+<meta name="description" content="Meet Fatiha, the curious human behind What If Lab.">
+
+<link rel="canonical" href="https://what-if-lab.pages.dev/about">
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 15% 20%, #29213e, transparent 50%),
+    radial-gradient(ellipse at 90% 80%, #123541, transparent 45%),
+    #090d17;
+  color: #f3efff;
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  max-width: 820px;
+  margin: auto;
+  padding: 55px 28px;
+  animation: appear .8s ease both;
+}
+
+a {
+  color: #b6a6ff;
+  text-decoration: none;
+}
+
+.label {
+  margin-top: 90px;
+  font-size: 11px;
+  letter-spacing: 4px;
+  color: #a99bff;
+}
+
+h1 {
+  font-size: clamp(42px, 8vw, 76px);
+  letter-spacing: -3px;
+  line-height: 1.15;
+  margin: 20px 0 35px;
+}
+
+.story {
+  font-size: clamp(19px, 3vw, 25px);
+  line-height: 1.95;
+  color: #cbc4dc;
+}
+
+.scream {
+  color: #e7b8ff;
+  font-weight: 750;
+}
+
+.button {
+  display: inline-block;
+  margin-top: 35px;
+  padding: 13px 23px;
+  border: 1px solid #a99bff;
+  border-radius: 12px;
+  transition: .3s ease;
+}
+
+.button:hover {
+  background: #a99bff;
+  color: #090d17;
+  transform: translateY(-4px);
+  box-shadow: 0 8px 35px #a99bff33;
+}
+
+a:focus-visible {
+  outline: 2px solid #a99bff;
+  outline-offset: 5px;
+}
+
+footer {
+  margin-top: 85px;
+  color: #928ba8;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+</style>
+</head>
+
+<body>
+
+<main>
+
+<a href="/">← Back to the universe</a>
+
+<div class="label">A LITTLE ABOUT ME</div>
+
+<h1>Behind the Lab.</h1>
+
+<p class="story">Hi, I'm Fatiha. Uh... I wanted to try my hand at building websites, and here it is. It's not as good-looking or as fun as I expected, but here it is anyway. <span class="scream">AAAAA, I'm so embarrassed about this site!</span></p>
+
+<a class="button" href="/#experiments">
+Explore the lab anyway →
+</a>
+
+<footer>
+What If Lab — A Universe of Possibilities.
+</footer>
+
+</main>
+
+</body>
+</html>
