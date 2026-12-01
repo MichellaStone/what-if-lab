@@ -1,0 +1,330 @@
+
+/* =========================================
+   WHAT IF LAB
+   Premium Simulation Design System
+   ========================================= */
+
+:root {
+  --lab-bg: #080c17;
+  --lab-panel: #101827;
+  --lab-border: #8298cf28;
+  --lab-accent: #b2a5ff;
+  --lab-glow: #8975ff30;
+  --lab-text: #edf2ff;
+  --lab-muted: #a6b2ca;
+}
+
+body {
+  background:
+    radial-gradient(
+      ellipse at 85% 5%,
+      #29204460,
+      transparent 42%
+    ),
+    radial-gradient(
+      ellipse at 0% 70%,
+      #12334250,
+      transparent 45%
+    ),
+    var(--lab-bg);
+  color: var(--lab-text);
+}
+
+/* Premium typography */
+
+h1 {
+  letter-spacing: -.045em;
+  line-height: 1.12;
+}
+
+h2 {
+  letter-spacing: -.025em;
+}
+
+.eyebrow,
+.meyebrow,
+.bcap {
+  letter-spacing: 2.5px;
+  font-weight: 700;
+}
+
+/* Scientific workspaces */
+
+.workspace,
+.work,
+.layout,
+.bgrid,
+.mcolumns {
+  gap: 22px;
+}
+
+.lab,
+.panel,
+.bpanel,
+.mpanel,
+.plus-scene,
+.controls {
+  border: 1px solid var(--lab-border);
+  border-radius: 20px;
+  background:
+    linear-gradient(
+      145deg,
+      #ffffff05,
+      transparent 60%
+    ),
+    var(--lab-panel);
+  box-shadow:
+    0 18px 50px #00000024,
+    inset 0 1px 0 #ffffff06;
+}
+
+/* Main simulation display */
+
+.scene,
+.scene-wrap,
+.plus-scene {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+canvas {
+  max-width: 100%;
+  box-shadow:
+    0 10px 35px #00000030;
+}
+
+.scene-head,
+.plus-scene-head,
+.mtop,
+.toolbar {
+  border-bottom: 1px solid var(--lab-border);
+  padding: 16px;
+}
+
+/* Modern controls */
+
+button,
+select {
+  border-radius: 11px;
+  transition:
+    background .22s ease,
+    border-color .22s ease,
+    box-shadow .22s ease,
+    transform .22s ease;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 22px var(--lab-glow);
+  border-color: var(--lab-accent);
+}
+
+button:active:not(:disabled) {
+  transform: scale(.97);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--lab-accent);
+  outline-offset: 4px;
+}
+
+button.primary,
+.primary {
+  background:
+    linear-gradient(
+      135deg,
+      #c2b6ff,
+      #9380ec
+    );
+  color: #110e26;
+  font-weight: 750;
+  box-shadow:
+    0 5px 25px #9580ff25;
+}
+
+/* Premium sliders */
+
+input[type="range"] {
+  accent-color: var(--lab-accent);
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  box-shadow: 0 0 12px #b2a5ff66;
+}
+
+.control,
+.mcontrol {
+  padding: 15px 0;
+}
+
+output {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* Live scientific metrics */
+
+.metrics,
+.mmetrics {
+  gap: 14px;
+}
+
+.metric,
+.mmetric {
+  position: relative;
+  overflow: hidden;
+  padding: 20px;
+  background:
+    linear-gradient(
+      135deg,
+      #1d2940,
+      #101827
+    );
+  border: 1px solid var(--lab-border);
+  border-radius: 16px;
+  transition:
+    border-color .25s ease,
+    transform .25s ease,
+    box-shadow .25s ease;
+}
+
+.metric:hover,
+.mmetric:hover {
+  transform: translateY(-3px);
+  border-color: #b2a5ff65;
+  box-shadow: 0 12px 30px var(--lab-glow);
+}
+
+.metric strong,
+.mmetric strong {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.035em;
+}
+
+.metric::before,
+.mmetric::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 15%;
+  width: 70%;
+  height: 1px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent,
+      #b2a5ff88,
+      transparent
+    );
+  pointer-events: none;
+}
+
+/* Science explanation panels */
+
+.science,
+.science-grid,
+.plus-science,
+.bdetails {
+  gap: 20px;
+}
+
+.formula,
+.plus-formula {
+  border: 1px solid #9187df30;
+  border-radius: 12px;
+  background: #090f1e;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.note,
+.muted,
+.tiny {
+  color: var(--lab-muted);
+}
+
+/* Subtle entrance animation */
+
+@keyframes labPremiumReveal {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lab,
+.workspace,
+.work,
+.bgrid,
+.metrics,
+.mmetrics {
+  animation: labPremiumReveal .65s ease both;
+}
+
+/* Status indicator animation */
+
+@keyframes labStatusGlow {
+  0%, 100% {
+    opacity: .65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.live,
+.plus-live {
+  animation:
+    labStatusGlow 2.8s ease-in-out infinite;
+}
+
+/* Mobile experience */
+
+@media (max-width: 760px) {
+  .workspace,
+  .work,
+  .layout,
+  .bgrid,
+  .mcolumns {
+    gap: 12px;
+  }
+
+  .lab,
+  .panel,
+  .bpanel,
+  .mpanel,
+  .plus-scene,
+  .controls {
+    border-radius: 14px;
+  }
+
+  .metric,
+  .mmetric {
+    padding: 13px;
+  }
+
+  .scene-head,
+  .plus-scene-head,
+  .mtop {
+    padding: 10px;
+  }
+}
+
+/* Accessibility */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
