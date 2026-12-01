@@ -955,7 +955,7 @@ footer {
   <div class="container footer-row">
     <span class="logo">whatif<span>lab.</span></span>
     <span>Built for curious minds. © <span id="year"></span> What If Lab.</span>
-    <a href="#about">About the project</a>
+    <a href="about.html">About</a>
   </div>
 </footer>
 
@@ -995,7 +995,7 @@ function filterCards() {
       .toLowerCase().includes(query);
 
     card.hidden = !(categoryMatch && searchMatch);
-   <a href="about.html">About</a>
+   if (!card.hidden) visible++;
   });
 
   $("empty").hidden = visible !== 0;
