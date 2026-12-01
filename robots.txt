@@ -1,0 +1,5 @@
+
+User-agent: *
+Allow: /
+
+Sitemap: https://what-if-lab.pages.dev/sitemap.xml
