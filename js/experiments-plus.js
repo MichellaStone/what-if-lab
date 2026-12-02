@@ -2100,7 +2100,585 @@
     buttons();
   }
 
-  /* INITIALIZE EXPERIMENT PACK */
+  
+/* WHAT IF LAB — MOTION ENGINE V5 */
+
+const originalLabDraw = draw;
+
+const motionScenes = {
+
+  "projectile-launch"(c,p,s,q) {
+
+    stage(c,"BALLISTIC RANGE","Trajectory simulation");
+
+    const a=p.a*Math.PI/180;
+
+    const k=Math.min(
+      520/Math.max(q.r,1),
+      175/Math.max(q.h,1)
+    );
+
+    const pos=t=>[
+      65+p.v*Math.cos(a)*t*k,
+      249-(p.v*Math.sin(a)*t-.5*p.g*t*t)*k
+    ];
+
+    floor(c,249);
+
+    const t=Math.min(s.t,q.t);
+    const peak=pos(q.t/2);
+    const z=pos(t);
+
+    path(c,Array.from(
+      {length:101},
+      (_,i)=>pos(q.t*i/100)
+    ),"#7e91b9",1.5,[4,5]);
+
+    for(let i=0;i<=8;i++){
+      let b=pos(q.t*i/8);
+      circle(c,b[0],b[1],2.5,"#87a3c0");
+    }
+
+    path(c,Array.from(
+      {length:81},
+      (_,i)=>pos(t*i/80)
+    ),"#75ecff",3);
+
+    line(c,peak[0],249,peak[0],peak[1],
+      "#637b9c",1,[3,4]);
+
+    label(c,"APEX",peak[0],
+      Math.max(43,peak[1]-10),
+      "#d3e3fb","center");
+
+    metalLine(c,65,249,
+      65+34*Math.cos(a),
+      249-34*Math.sin(a),12);
+
+    sphere(c,z[0],z[1],8,
+      "#ffd18b","#914c21");
+
+    const vx=p.v*Math.cos(a);
+    const vy=p.v*Math.sin(a)-p.g*t;
+    const v=Math.hypot(vx,vy)||1;
+
+    vec(c,z[0],z[1],
+      z[0]+vx/v*31,
+      z[1]-vy/v*31,"#83efff");
+
+    vec(c,z[0],z[1]+10,z[0],
+      z[1]+10+Math.min(29,12+p.g),
+      "#ffae8a");
+
+    label(c,"Velocity",20,43,"#83efff");
+    label(c,"Gravity",20,60,"#ffae8a");
+
+    label(c,
+      `Range ${fmt(q.r)} m / Height ${fmt(q.h)} m`,
+      640,283,"#d6e6fa","right");
+
+    label(c,`t ${fmt(t)} s`,
+      20,283,"#80e8ff");
+  },
+
+
+  "orbit-lab"(c,p,s,q) {
+
+    stage(c,"ORBITAL OBSERVATORY",
+      "Newtonian two-body model");
+
+    const zoom=112/Math.max(
+      1,
+      Math.hypot(s.x,s.y),
+      ...s.trail.map(a=>Math.hypot(...a))
+    );
+
+    const cx=330,cy=151;
+
+    const xy=(a,b)=>[
+      cx+a*zoom,cy-b*zoom
+    ];
+
+    circle(c,cx,cy,zoom,null,
+      "#49617b",1);
+
+    if(p.v<Math.SQRT2){
+
+      const e=p.v*p.v-1;
+      const A=1/(2-p.v*p.v);
+      const B=A*Math.sqrt(Math.max(0,1-e*e));
+
+      const points=Array.from(
+        {length:181},(_,i)=>{
+          let a=i*Math.PI/90;
+          return xy(
+            -A*e+A*Math.cos(a),
+            B*Math.sin(a)
+          );
+        }
+      );
+
+      path(c,points,"#667895",1,[4,5]);
+    }
+
+    halo(c,cx,cy,58,"#ffaf3966");
+
+    sphere(c,cx,cy,22,
+      "#ffdf83","#c44e19");
+
+    path(c,s.trail.map(a=>xy(...a)),
+      "#81e8ff",2.5);
+
+    const [x,y]=xy(s.x,s.y);
+    const v=Math.hypot(s.vx,s.vy)||1;
+    const r=Math.hypot(s.x,s.y)||1;
+
+    line(c,cx,cy,x,y,
+      "#88a9d266",1,[4,4]);
+
+    sphere(c,x,y,8,
+      "#73d6fa","#19406f");
+
+    vec(c,x,y,
+      x+s.vx/v*28,
+      y-s.vy/v*28,"#a4e9ff");
+
+    vec(c,x,y,
+      x-s.x/r*22,
+      y+s.y/r*22,"#ffb78c");
+
+    label(c,"Velocity direction",20,265,"#a4e9ff");
+    label(c,"Gravity direction",20,282,"#ffb78c");
+
+    label(c,
+      `${fmt(r,3)} AU / ${
+      p.v>=Math.SQRT2?"Unbound":"Bound"}`,
+      640,282,"#d7e7ff","right");
+  },
+
+
+  "pendulum-lab"(c,p,s,q) {
+
+    stage(c,"GRAVITY LAB",
+      "Oscillation and energy exchange");
+
+    const L=72+112*(p.l-.25)/3.75;
+    const A=p.a*Math.PI/180;
+    const w=2*Math.PI/q.T;
+    const a=A*Math.cos(w*s.t);
+
+    const cx=227,cy=61;
+
+    metalLine(c,120,cy,334,cy,12);
+
+    line(c,cx,cy,cx,cy+L,
+      "#57718b",1,[4,5]);
+
+    c.beginPath();
+    c.arc(cx,cy,L,
+      Math.PI/2-A,Math.PI/2+A);
+
+    c.strokeStyle="#7086b4";
+    c.lineWidth=2;
+    c.stroke();
+
+    const x=cx+L*Math.sin(a);
+    const y=cy+L*Math.cos(a);
+
+    metalLine(c,cx,cy,x,y,3);
+
+    sphere(c,cx,cy,5,
+      "#d9e5ff","#596c8b");
+
+    sphere(c,x,y,14,
+      "#80edff","#28516e");
+
+    const pe=Math.cos(w*s.t)**2;
+
+    label(c,`Period ${fmt(q.T,3)} s`,
+      20,282,"#b3e5ff");
+
+    label(c,"DISPLACEMENT / TIME",
+      405,66,"#d5e3ff");
+
+    const base=119;
+
+    line(c,402,base,637,base,"#536a89");
+
+    path(c,Array.from(
+      {length:101},(_,i)=>[
+        402+235*i/100,
+        base-30*Math.cos(i/100*4*Math.PI)
+      ]
+    ),"#85d8ff",2);
+
+    const phase=(s.t/q.T%2)/2;
+
+    circle(c,402+235*phase,
+      base-30*Math.cos(w*s.t),
+      4,"#fff2d6");
+
+    energy(c,402,179,235,pe,
+      "Potential","#b6a0ff");
+
+    energy(c,402,225,235,1-pe,
+      "Kinetic","#72e5dc");
+  },
+
+
+  "spring-lab"(c,p,s,q) {
+
+    stage(c,"ELASTIC ENERGY LAB",
+      "Ideal undamped oscillator");
+
+    const x=347+300*p.a*Math.cos(q.w*s.t);
+    const y=140;
+
+    floor(c,189);
+
+    metalLine(c,47,65,47,189,13);
+
+    line(c,347,75,347,194,
+      "#6a84a3",1,[4,5]);
+
+    const pts=[[47,y],[65,y]];
+
+    for(let i=0;i<=240;i++){
+
+      const z=i/240;
+
+      pts.push([
+        65+(x-35-65)*z,
+        y+15*Math.sin(z*28*Math.PI)
+      ]);
+    }
+
+    pts.push([x-35,y]);
+
+    path(c,pts,"#425872",6);
+    path(c,pts,"#a7bce0",2);
+
+    const g=c.createLinearGradient(
+      x-35,y-29,x+35,y+29
+    );
+
+    g.addColorStop(0,"#a0d9ed");
+    g.addColorStop(.35,"#39789c");
+    g.addColorStop(1,"#173249");
+
+    c.fillStyle=g;
+    c.fillRect(x-35,y-29,70,58);
+
+    c.strokeStyle="#a9dbfa";
+    c.strokeRect(x-35,y-29,70,58);
+
+    label(c,`${fmt(p.m,1)} kg`,
+      x,y+4,"#e3f5ff","center");
+
+    const d=p.a*Math.cos(q.w*s.t);
+
+    if(Math.abs(d)>1e-5){
+
+      vec(c,x,y-43,
+        x-Math.sign(d)*Math.min(
+          95,10+Math.abs(p.k*d)*2
+        ),y-43,"#ffb78c");
+    }
+
+    const pe=Math.cos(q.w*s.t)**2;
+
+    energy(c,35,224,270,pe,
+      "Elastic potential","#b6a0ff");
+
+    energy(c,355,224,270,1-pe,
+      "Kinetic","#72e5dc");
+
+    label(c,
+      `T ${fmt(q.T,3)} s / E ${fmt(q.E,3)} J`,
+      640,285,"#d6e6ff","right");
+  },
+
+
+  "wave-interference"(c,p,s,q) {
+
+    stage(c,"WAVE SUPERPOSITION",
+      "Constructive and destructive interference");
+
+    const waves=x=>{
+
+      const z=2*Math.PI*(
+        (x-95)/175-p.f*s.t
+      );
+
+      return [
+        p.a*Math.sin(z),
+        p.b*Math.sin(z+p.phase*Math.PI/180)
+      ];
+    };
+
+    [
+      [78,"A","#80c9ff"],
+      [156,"B","#bb9fff"],
+      [234,"A+B","#79eed9"]
+
+    ].forEach(([y,name,col],i)=>{
+
+      c.fillStyle="#0d1d2c";
+      c.fillRect(90,y-34,545,68);
+
+      line(c,95,y,635,y,
+        "#45617e",1,[3,5]);
+
+      const pts=Array.from(
+        {length:271},(_,j)=>{
+
+          const x=95+j*2;
+          const [a,b]=waves(x);
+
+          return [
+            x,y-8*(i===0?a:i===1?b:a+b)
+          ];
+        }
+      );
+
+      path(c,pts,col,2.5);
+
+      label(c,name,22,y+4,col);
+
+      const x=365;
+      const [a,b]=waves(x);
+
+      circle(c,x,
+        y-8*(i===0?a:i===1?b:a+b),
+        4,col);
+    });
+
+    line(c,365,44,365,268,
+      "#e4edff70",1,[3,4]);
+
+    label(c,
+      `Resultant amplitude ${fmt(q.a,3)} / phase ${p.phase}°`,
+      640,289,"#d5e8ff","right");
+  },
+
+
+  "eclipse-lab"(c,p,s,q) {
+
+    stage(c,"SOLAR OBSERVATORY",
+      "Apparent disk geometry");
+
+    const x=330,y=150,R=81;
+
+    const d=eclipseOffset(p,s);
+    const mx=x+d*R;
+    const mr=p.r*R;
+
+    halo(c,x,y,136,"#ffb94d55");
+
+    c.save();
+
+    c.strokeStyle="#ffd4a7";
+    c.lineWidth=1;
+
+    for(let i=0;i<144;i++){
+
+      const a=i*Math.PI/72;
+
+      const len=8+20*(.5+.5*Math.sin(
+        i*2.399+s.t*.8
+      ));
+
+      c.globalAlpha=.12+.19*(i%4)/3;
+
+      c.beginPath();
+
+      c.moveTo(
+        x+Math.cos(a)*R,
+        y+Math.sin(a)*R
+      );
+
+      c.lineTo(
+        x+Math.cos(a)*(R+len),
+        y+Math.sin(a)*(R+len)
+      );
+
+      c.stroke();
+    }
+
+    c.restore();
+
+    sphere(c,x,y,R,
+      "#fff3bc","#f39a32");
+
+    c.save();
+
+    c.beginPath();
+    c.arc(x,y,R,0,Math.PI*2);
+    c.clip();
+
+    for(let i=0;i<650;i++){
+
+      const a=i*2.399;
+
+      const r=R*Math.sqrt((i+.5)/650);
+
+      circle(c,
+        x+r*Math.cos(a),
+        y+r*Math.sin(a),
+        .65,
+        i%2?"#fff4ca75":"#ca671c55");
+    }
+
+    c.restore();
+
+    circle(c,mx,y,mr,
+      "#080e1b","#5b6780",1);
+
+    const cover=overlap(Math.abs(d),p.r);
+
+    label(c,`${fmt(cover*100,2)}% obscured`,
+      640,284,"#ffd39e","right");
+
+    label(c,"Schematic corona",
+      20,284,"#aebfd4");
+  }
+};
+
+
+/* SHARED GRAPHICS LIBRARY */
+
+function stage(c,title,subtitle){
+
+  const g=c.createLinearGradient(0,0,0,300);
+
+  g.addColorStop(0,"#10243b");
+  g.addColorStop(1,"#070d17");
+
+  c.fillStyle=g;
+  c.fillRect(0,0,660,300);
+
+  for(let i=0;i<65;i++){
+
+    circle(c,
+      (i*151+33)%660,
+      (i*67+17)%300,
+      i%11===0?1:.45,
+      "#b1d7fa44");
+  }
+
+  label(c,title,20,24,"#d8e8ff");
+
+  label(c,subtitle,
+    640,24,"#9caec5","right");
+}
+
+
+function sphere(c,x,y,r,light,dark){
+
+  const g=c.createRadialGradient(
+    x-r*.33,y-r*.38,r*.05,x,y,r
+  );
+
+  g.addColorStop(0,"#fff7df");
+  g.addColorStop(.22,light);
+  g.addColorStop(1,dark);
+
+  circle(c,x,y,r,g);
+}
+
+
+function halo(c,x,y,r,col){
+
+  const g=c.createRadialGradient(
+    x,y,0,x,y,r
+  );
+
+  g.addColorStop(0,col);
+  g.addColorStop(1,"#00000000");
+
+  circle(c,x,y,r,g);
+}
+
+
+function metalLine(c,x,y,X,Y,w){
+
+  line(c,x,y,X,Y,"#34475e",w+3);
+
+  line(c,x,y,X,Y,"#b2c5d9",w);
+
+  line(c,x,y-1,X,Y-1,
+    "#e3edfa",Math.max(1,w*.24));
+}
+
+
+function floor(c,y){
+
+  const g=c.createLinearGradient(0,y,0,300);
+
+  g.addColorStop(0,"#27364b");
+  g.addColorStop(1,"#111e2b");
+
+  c.fillStyle=g;
+  c.fillRect(0,y,660,300-y);
+
+  line(c,0,y,660,y,"#829ab5",1.5);
+}
+
+
+function vec(c,x,y,X,Y,col){
+
+  const a=Math.atan2(Y-y,X-x);
+
+  line(c,x,y,X,Y,col,2);
+
+  line(c,X,Y,
+    X-7*Math.cos(a-.5),
+    Y-7*Math.sin(a-.5),col,2);
+
+  line(c,X,Y,
+    X-7*Math.cos(a+.5),
+    Y-7*Math.sin(a+.5),col,2);
+}
+
+
+function energy(c,x,y,w,f,name,col){
+
+  f=Math.max(0,Math.min(1,f));
+
+  label(c,
+    `${name} ${Math.round(f*100)}%`,
+    x,y,col);
+
+  c.fillStyle="#26364c";
+  c.fillRect(x,y+8,w,9);
+
+  c.fillStyle=col;
+  c.fillRect(x,y+8,w*f,9);
+}
+
+
+/* ACTIVATE NEW RENDERERS */
+
+draw=function(canvas,lab,p,s,q){
+
+  const custom=motionScenes[lab.id];
+
+  if(canvas.id!=="plus-canvas"||!custom){
+
+    return originalLabDraw(canvas,lab,p,s,q);
+  }
+
+  return originalLabDraw(
+    canvas,
+    {...lab,draw:custom},
+    p,s,q
+  );
+};
+
+/* END OF MOTION ENGINE V5 */
+
+
+   /* INITIALIZE EXPERIMENT PACK */
 
  
 async function init() {
